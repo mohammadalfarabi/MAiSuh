@@ -52,6 +52,31 @@ fusermount encfs age sops pass keepassxc-cli bw op hashcat john entr inotifywait
 tesseract trans cowsay fortune lolcat figlet toilet banner cmatrix sl espeak say
 """.split())
 
+UMUM |= set("""
+dir cls copy del erase ren rename md rd type more findstr fc comp start explorer control mstsc
+tasklist taskkill schtasks robocopy xcopy attrib chkdsk diskpart fsutil assoc ftype setx net
+reg sc pwsh powershell winget choco scoop where msiexec shutdown restart logoff
+Get-ChildItem Get-Content Set-Content Add-Content Clear-Content Get-Item Set-Item Remove-Item
+Copy-Item Move-Item Rename-Item New-Item Get-Location Set-Location Push-Location Pop-Location
+Get-Help Get-Command Get-Process Start-Process Stop-Process Get-Service Start-Service Stop-Service
+Restart-Service Get-History Invoke-Expression Invoke-WebRequest Invoke-RestMethod Select-Object
+Where-Object ForEach-Object Sort-Object Group-Object Measure-Object Format-Table Format-List
+Select-String Out-File Out-Host Out-Null Tee-Object Get-Member Get-Variable Set-Variable Get-Module
+Import-Module Install-Module Update-Module Test-Path Test-Connection Test-NetConnection
+Resolve-DnsName Get-NetIPAddress Get-NetAdapter Get-NetTCPConnection Get-FileHash Get-Date Get-Random
+Get-Host Write-Output Write-Host Write-Error Write-Verbose Read-Host Start-Sleep Start-Job Get-Job
+Receive-Job Wait-Job Remove-Job Start-Transcript Stop-Transcript Get-ExecutionPolicy
+Set-ExecutionPolicy Get-ItemProperty Set-ItemProperty Remove-ItemProperty New-Object Add-Type
+Get-Acl Set-Acl Get-EventLog Get-WinEvent Get-CimInstance Get-WmiObject Get-ComputerInfo
+Get-LocalUser New-LocalUser Get-LocalGroup Add-LocalGroupMember Get-Volume Get-Disk Get-Partition
+Mount-DiskImage Dismount-DiskImage Expand-Archive Compress-Archive ConvertTo-Json ConvertFrom-Json
+ConvertTo-Csv ConvertFrom-Csv ConvertFrom-SecureString ConvertTo-SecureString Get-Credential
+Get-Clipboard Set-Clipboard Get-PSDrive New-PSDrive Remove-PSDrive Get-TimeZone Set-TimeZone
+Get-Culture Get-PackageProvider Get-Package Find-Package Install-Package Uninstall-Package
+Get-InstalledModule Get-InstalledScript Install-Script Uninstall-Script Get-Error Get-Event
+gci gc sc ii iex irm iwr clear-host
+""".split())
+
 MISUH = set("""
 anjir njir jir jing njing anjing anjeng anjg ajg jink anying njirr anjirr
 asem asw asu waduh waduu aduh duh astaga astagfirullah astaghfirullah yaallah yaelah yallah
@@ -170,6 +195,7 @@ def daftar_misuh():
 
 
 def jarak(a, b):
+    a, b = a.lower(), b.lower()
     la, lb = len(a), len(b)
     d = [[0] * (lb + 1) for _ in range(la + 1)]
     for i in range(la + 1):
@@ -204,16 +230,16 @@ def daftar_perintah():
 
 
 def saran(kata, perintah, batas=3):
-    huruf = Counter(kata)
+    huruf = Counter(kata.lower())
     hasil = sorted(
         (
             jarak(kata, p) / max(len(kata), len(p)),
             jarak(kata, p),
-            -sum((huruf & Counter(p)).values()),
+            -sum((huruf & Counter(p.lower())).values()),
             len(p),
             p,
         )
-        for p in perintah if p != kata
+        for p in perintah if p.lower() != kata.lower()
     )
     return [p for *_, p in hasil[:batas]]
 

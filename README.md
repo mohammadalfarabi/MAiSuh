@@ -27,7 +27,7 @@ Pilih [1-3], Enter untuk batal: 1
   tertukar seperti `gti` -> `git`, `sl` -> `ls`, dan `aptget` -> `apt-get`.
 - Seluruh argumen ikut dipertahankan: `aptget install git` -> `apt-get install git`.
 - 3 rekomendasi teratas dari perintah di `PATH`, builtin shell, alias, fungsi,
-  dan kamus perintah umum.
+  dan kamus perintah umum (Unix, Windows `cmd`, dan cmdlet PowerShell).
 - Baru menyarankan setelah kamu misuh. Pilih nomor untuk langsung menjalankan
   perintahnya, lengkap dengan argumen (`gti status` -> `git status`).
 - Mendukung zsh, bash, fish, dan PowerShell (Windows, macOS, Linux).

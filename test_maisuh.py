@@ -21,6 +21,8 @@ def main():
     assert saran("gti", perintah)[0] == "git"
     assert saran("sl", perintah)[0] == "ls"
     assert saran("dockr", perintah)[0] == "docker"
+    assert saran("get-chiditem", perintah)[0] == "Get-ChildItem"
+    assert saran("Get-ChidItem", perintah)[0] == "Get-ChildItem"
     assert len(saran("jing", perintah)) == 3
 
     skrip = os.path.join(os.path.dirname(os.path.abspath(__file__)), "maisuh.py")
