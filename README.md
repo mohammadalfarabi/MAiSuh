@@ -38,8 +38,8 @@ Pilih [1-3], Enter untuk batal: 1
 
 | Cara | Perintah |
 | --- | --- |
-| PyPI | `pip install MAiSuh` |
-| GitHub | `pip install git+https://github.com/mohammadalfarabi/MAiSuh.git` |
+| GitHub (sekarang bisa) | `pip install git+https://github.com/mohammadalfarabi/MAiSuh.git` |
+| PyPI (setelah terbit) | `pip install MAiSuh` |
 | Homebrew (tap) | `brew install mohammadalfarabi/maisuh/maisuh` |
 | Arch Linux (AUR) | `yay -S maisuh` |
 | Termux | `pkg install maisuh` (setelah paket masuk repo Termux, lihat `packaging/termux`) |
