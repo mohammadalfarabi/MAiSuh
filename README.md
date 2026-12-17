@@ -73,15 +73,27 @@ pip install git+https://github.com/mohammadalfarabi/MAiSuh.git
 
 ### Aktifkan hook shell
 
-Tambahkan satu baris ke `~/.zshrc` (zsh) atau `~/.bashrc` (bash):
+Setelah `pip install`, MAiSuh belum aktif sampai hook dipasang ke shell. Jalankan:
+
+```sh
+maisuh setup zsh     # untuk zsh
+maisuh setup bash    # untuk bash
+```
+
+Lalu buka terminal baru atau `source ~/.zshrc` / `source ~/.bashrc`.
+
+Kalau muncul `maisuh: command not found`, panggil lewat path pip:
+
+```sh
+~/.local/bin/maisuh setup zsh
+```
+
+Atau pasang manual dengan menambahkan baris ini ke `~/.zshrc` / `~/.bashrc`:
 
 ```sh
 eval "$(maisuh init zsh)"    # zsh
 eval "$(maisuh init bash)"   # bash
 ```
-
-Lalu buka terminal baru atau `source ~/.zshrc`. Pastikan lokasi script pip
-(misalnya `~/.local/bin`) ada di `PATH`.
 
 ## Pemakaian
 

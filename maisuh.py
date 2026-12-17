@@ -2,6 +2,7 @@
 import json
 import os
 import shlex
+import shutil
 import sys
 import time
 from collections import Counter
@@ -211,10 +212,35 @@ def misuh(kata):
     return 127
 
 
+def setup(sh):
+    rc = os.path.expanduser("~/.zshrc" if sh == "zsh" else "~/.bashrc")
+    exe = os.path.abspath(shutil.which("maisuh") or sys.argv[0])
+    exe_dir = os.path.dirname(exe)
+    baris = []
+    if exe_dir not in os.environ.get("PATH", "").split(os.pathsep):
+        baris.append(f'export PATH="{exe_dir}:$PATH"')
+    baris.append(f'eval "$("{exe}" init {sh})"')
+    isi = []
+    try:
+        with open(rc) as f:
+            isi = f.read()
+    except OSError:
+        pass
+    tambah = [b for b in baris if b not in isi]
+    if tambah:
+        with open(rc, "a") as f:
+            if isi and not isi.endswith("\n"):
+                f.write("\n")
+            f.write("\n".join(tambah) + "\n")
+    print(f"MAiSuh aktif di {rc}. Jalankan: source {rc}")
+
+
 def main():
     args = sys.argv[1:]
     if not args or args[0] in ("-h", "--help"):
-        print("Pakai: maisuh <perintah> [argumen...]\n      maisuh init <zsh|bash>")
+        print("Pakai: maisuh <perintah> [argumen...]\n"
+              "      maisuh init <zsh|bash>\n"
+              "      maisuh setup <zsh|bash>")
         return 0
 
     if args[0] == "init":
@@ -223,6 +249,14 @@ def main():
             print("Shell tidak didukung. Pakai: maisuh init zsh|bash", file=sys.stderr)
             return 1
         print(HOOKS[sh])
+        return 0
+
+    if args[0] == "setup":
+        sh = args[1] if len(args) > 1 else os.path.basename(os.environ.get("SHELL", "zsh"))
+        if sh not in HOOKS:
+            print("Shell tidak didukung. Pakai: maisuh setup zsh|bash", file=sys.stderr)
+            return 1
+        setup(sh)
         return 0
 
     kata, sisa = args[0], args[1:]

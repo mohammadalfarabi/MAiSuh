@@ -97,12 +97,26 @@ def main():
         assert r.returncode == 0 and "command_not_found_handler" in r.stdout
         r = jalan("init", "bash")
         assert r.returncode == 0 and "command_not_found_handle" in r.stdout
-
         wrap = os.path.join(d, "maisuh")
         with open(wrap, "w") as f:
             f.write(f"#!/bin/sh\nexec {sys.executable} {skrip} \"$@\"\n")
         os.chmod(wrap, 0o755)
         env2 = dict(env, PATH=d + os.pathsep + os.environ["PATH"])
+        home = os.path.join(d, "home")
+        os.makedirs(home)
+        env3 = dict(env2, HOME=home)
+        for _ in range(2):
+            r = subprocess.run(
+                ["maisuh", "setup", "zsh"], text=True, capture_output=True, env=env3
+            )
+            assert r.returncode == 0
+        zshrc = open(os.path.join(home, ".zshrc")).read()
+        assert zshrc.count("init zsh") == 1
+        r = subprocess.run(
+            ["zsh", "-f", "-c", "source ~/.zshrc; gti --version; jing"],
+            text=True, capture_output=True, env=env3, input="1\n",
+        )
+        assert r.returncode == 0 and "git ok --version" in r.stdout
         for sh in ("zsh", "bash"):
             r = subprocess.run(
                 [sh, "-c", f'eval "$(maisuh init {sh})"; gti --version; jing'],
