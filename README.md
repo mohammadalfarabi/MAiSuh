@@ -30,7 +30,7 @@ Pilih [1-3], Enter untuk batal: 1
   dan kamus perintah umum.
 - Baru menyarankan setelah kamu misuh. Pilih nomor untuk langsung menjalankan
   perintahnya, lengkap dengan argumen (`gti status` -> `git status`).
-- Mendukung zsh dan bash.
+- Mendukung zsh, bash, fish, dan PowerShell (Windows, macOS, Linux).
 - Daftar misuh bisa ditambah sendiri lewat `~/.config/maisuh/misuh`.
 - Hanya butuh Python 3 standard library.
 
@@ -73,31 +73,61 @@ pip install git+https://github.com/mohammadalfarabi/MAiSuh.git
 
 ### Aktifkan hook shell
 
-Setelah `pip install`, MAiSuh belum aktif sampai hook dipasang ke shell. Jalankan:
+Setelah `pip install`, MAiSuh belum aktif sampai hook dipasang ke shell. Jalankan
+sesuai shell-mu:
 
 ```sh
-maisuh setup zsh     # untuk zsh
-maisuh setup bash    # untuk bash
+maisuh setup zsh          # zsh
+maisuh setup bash         # bash
+maisuh setup fish         # fish
+maisuh setup powershell   # Windows PowerShell / PowerShell 7
 ```
 
-Lalu buka terminal baru atau `source ~/.zshrc` / `source ~/.bashrc`.
-
-Kalau muncul `maisuh: command not found`, panggil lewat path pip:
+Lalu buka terminal baru atau muat ulang:
 
 ```sh
-~/.local/bin/maisuh setup zsh
+source ~/.zshrc                              # zsh
+source ~/.bashrc                             # bash
+source ~/.config/fish/config.fish            # fish
+. $PROFILE                                   # PowerShell
 ```
 
-Atau pasang manual dengan menambahkan baris ini ke `~/.zshrc` / `~/.bashrc`:
+Di Windows (PowerShell):
+
+```powershell
+pip install --user git+https://github.com/mohammadalfarabi/MAiSuh.git
+maisuh setup powershell
+. $PROFILE
+```
+
+Kalau muncul `maisuh: command not found`, panggil lewat pip/module:
+
+```sh
+~/.local/bin/maisuh setup zsh    # Linux/macOS
+python -m maisuh setup powershell  # Windows
+```
+
+Atau pasang manual:
 
 ```sh
 eval "$(maisuh init zsh)"    # zsh
 eval "$(maisuh init bash)"   # bash
+maisuh init fish | source    # fish
+maisuh init powershell | Invoke-Expression   # PowerShell
 ```
+
+## Cara kerja per shell
+
+- **zsh, bash, fish**: hook `command_not_found_*` menyimpan perintah terakhir yang
+  gagal, lalu menunggu kamu misuh. Pilih nomor untuk langsung menjalankan koreksinya.
+- **PowerShell (Windows)**: PowerShell tidak punya hook command-not-found, jadi
+  `maisuh setup powershell` mendefinisikan fungsi untuk tiap kata misuh. Saat kamu
+  mengetik misuh, MAiSuh membaca perintah terakhir dari history PowerShell dan
+  menawarkan 3 koreksi. Argumen ikut dipertahankan.
 
 ## Pemakaian
 
-1. Salah ketik perintah, misalnya `hlp`.
+1. Salah ketik perintah, misalnya `hlp` atau `aptget install git`.
 2. Ketik kata misuh, misalnya `jing`, `anjir`, atau `waduh`.
 3. Pilih `1`-`3` untuk menjalankan, atau Enter untuk batal.
 

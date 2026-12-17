@@ -3,6 +3,7 @@ import json
 import os
 import shlex
 import shutil
+import subprocess
 import sys
 import time
 from collections import Counter
@@ -91,7 +92,63 @@ command_not_found_handle() {
 }
 '''.strip()
 
-HOOKS = {"zsh": HOOK_ZSH, "bash": HOOK_BASH}
+HOOK_FISH = r'''
+function fish_command_not_found
+    set -l extra (builtin -n) (functions -n)
+    set -l out (env MAISUH_SHELL=fish MAISUH_EXTRA="$extra" MAISUH_STATE="/tmp/maisuh-$fish_pid" maisuh $argv)
+    if test -n "$out"
+        eval $out
+        return 0
+    end
+    return 127
+end
+'''.strip()
+
+HOOKS = {"zsh": HOOK_ZSH, "bash": HOOK_BASH, "fish": HOOK_FISH}
+SHELLS = ("zsh", "bash", "fish", "powershell")
+
+PS_TEMPLATE = r'''
+function _maisuh_pick([string]$kata) {
+  $h = Get-History -Count 2
+  if ($h.Count -ge 2) {
+    $line = $h[0].CommandLine
+    $out = __PANGGIL__ pick $line
+    if ($LASTEXITCODE -eq 0 -and $out) { Invoke-Expression $out; return }
+  }
+  Write-Host "$kata`: command not found"
+}
+__DEFS__
+'''.strip()
+
+
+def ps_quote(s):
+    return "'" + s.replace("'", "''") + "'"
+
+
+def fish_quote(s):
+    return "'" + s.replace("\\", "\\\\").replace("'", "\\'") + "'"
+
+
+def hook_powershell():
+    exe = shutil.which("maisuh")
+    if exe:
+        panggil = f"& {ps_quote(os.path.abspath(exe))}"
+    else:
+        panggil = f"& {ps_quote(sys.executable)} -m maisuh"
+    kata = sorted(k for k in daftar_misuh() if k.isalnum())
+    defs = "\n".join(f"function {k} {{ _maisuh_pick {ps_quote(k)} }}" for k in kata)
+    return PS_TEMPLATE.replace("__PANGGIL__", panggil).replace("__DEFS__", defs)
+
+
+def shell_default():
+    if os.name == "nt":
+        return "powershell"
+    return os.path.basename(os.environ.get("SHELL", "zsh"))
+
+
+def normal_shell(s):
+    s = s.lower()
+    return "powershell" if s in ("pwsh", "powershell") else s
 
 
 def shell():
@@ -138,6 +195,10 @@ def daftar_perintah():
         for nama in isi:
             path = os.path.join(folder, nama)
             if not os.path.isdir(path) and os.access(path, os.X_OK):
+                if os.name == "nt":
+                    dasar, ext = os.path.splitext(nama)
+                    if ext.lower() in (".exe", ".bat", ".cmd", ".com"):
+                        nama = dasar
                 hasil.add(nama)
     return hasil
 
@@ -212,15 +273,78 @@ def misuh(kata):
     return 127
 
 
+def pick(baris):
+    baris = baris.strip()
+    if not baris:
+        return 127
+    bagian = baris.split(None, 1)
+    typo = bagian[0]
+    sisa = bagian[1] if len(bagian) > 1 else ""
+    calon = saran(typo, kandidat())
+    print("Mungkin maksud kamu:", file=sys.stderr)
+    for i, p in enumerate(calon, 1):
+        print(f"  {i}. {(p + ' ' + sisa).rstrip()}", file=sys.stderr)
+    print(f"Pilih [1-{len(calon)}], Enter untuk batal: ", end="", file=sys.stderr, flush=True)
+    jawab = sys.stdin.readline().strip()
+    if jawab.isdigit() and 1 <= int(jawab) <= len(calon):
+        print((calon[int(jawab) - 1] + " " + sisa).rstrip())
+        return 0
+    return 127
+
+
+def profil_powershell():
+    for nama in ("pwsh", "powershell"):
+        exe = shutil.which(nama)
+        if not exe:
+            continue
+        r = subprocess.run(
+            [exe, "-NoProfile", "-Command", "$PROFILE"],
+            capture_output=True, text=True,
+        )
+        path = r.stdout.strip().splitlines()
+        if path:
+            return os.path.expanduser(path[0].strip())
+    return None
+
+
 def setup(sh):
-    rc = os.path.expanduser("~/.zshrc" if sh == "zsh" else "~/.bashrc")
+    if sh == "powershell":
+        rc = profil_powershell()
+        if not rc:
+            print("PowerShell tidak ditemukan di mesin ini.", file=sys.stderr)
+            return 1
+        isi = ""
+        try:
+            with open(rc, encoding="utf-8") as f:
+                isi = f.read()
+        except OSError:
+            pass
+        if "_maisuh_pick" not in isi:
+            os.makedirs(os.path.dirname(rc) or ".", exist_ok=True)
+            with open(rc, "a", encoding="utf-8") as f:
+                if isi and not isi.endswith("\n"):
+                    f.write("\n")
+                f.write("\n" + hook_powershell() + "\n")
+        print(f"MAiSuh aktif di {rc}. Jalankan: . $PROFILE")
+        return 0
+
+    rc = os.path.expanduser({
+        "zsh": "~/.zshrc",
+        "bash": "~/.bashrc",
+        "fish": "~/.config/fish/config.fish",
+    }[sh])
     exe = os.path.abspath(shutil.which("maisuh") or sys.argv[0])
     exe_dir = os.path.dirname(exe)
     baris = []
-    if exe_dir not in os.environ.get("PATH", "").split(os.pathsep):
-        baris.append(f'export PATH="{exe_dir}:$PATH"')
-    baris.append(f'eval "$("{exe}" init {sh})"')
-    isi = []
+    if sh == "fish":
+        if exe_dir not in os.environ.get("PATH", "").split(os.pathsep):
+            baris.append("fish_add_path " + fish_quote(exe_dir))
+        baris.append(fish_quote(exe) + " init fish | source")
+    else:
+        if exe_dir not in os.environ.get("PATH", "").split(os.pathsep):
+            baris.append(f'export PATH="{exe_dir}:$PATH"')
+        baris.append(f'eval "$("{exe}" init {sh})"')
+    isi = ""
     try:
         with open(rc) as f:
             isi = f.read()
@@ -228,36 +352,35 @@ def setup(sh):
         pass
     tambah = [b for b in baris if b not in isi]
     if tambah:
+        os.makedirs(os.path.dirname(rc) or ".", exist_ok=True)
         with open(rc, "a") as f:
             if isi and not isi.endswith("\n"):
                 f.write("\n")
             f.write("\n".join(tambah) + "\n")
     print(f"MAiSuh aktif di {rc}. Jalankan: source {rc}")
+    return 0
 
 
 def main():
     args = sys.argv[1:]
     if not args or args[0] in ("-h", "--help"):
         print("Pakai: maisuh <perintah> [argumen...]\n"
-              "      maisuh init <zsh|bash>\n"
-              "      maisuh setup <zsh|bash>")
+              "      maisuh init <zsh|bash|fish|powershell>\n"
+              "      maisuh setup <zsh|bash|fish|powershell>")
         return 0
 
-    if args[0] == "init":
-        sh = args[1] if len(args) > 1 else os.path.basename(os.environ.get("SHELL", "zsh"))
-        if sh not in HOOKS:
-            print("Shell tidak didukung. Pakai: maisuh init zsh|bash", file=sys.stderr)
+    if args[0] in ("init", "setup"):
+        sh = normal_shell(args[1] if len(args) > 1 else shell_default())
+        if sh not in SHELLS:
+            print("Shell tidak didukung. Pakai: zsh, bash, fish, powershell", file=sys.stderr)
             return 1
-        print(HOOKS[sh])
+        if args[0] == "setup":
+            return setup(sh)
+        print(hook_powershell() if sh == "powershell" else HOOKS[sh])
         return 0
 
-    if args[0] == "setup":
-        sh = args[1] if len(args) > 1 else os.path.basename(os.environ.get("SHELL", "zsh"))
-        if sh not in HOOKS:
-            print("Shell tidak didukung. Pakai: maisuh setup zsh|bash", file=sys.stderr)
-            return 1
-        setup(sh)
-        return 0
+    if args[0] == "pick":
+        return pick(" ".join(args[1:]))
 
     kata, sisa = args[0], args[1:]
     if kata in daftar_misuh() and STATE:

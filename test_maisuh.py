@@ -97,6 +97,15 @@ def main():
         assert r.returncode == 0 and "command_not_found_handler" in r.stdout
         r = jalan("init", "bash")
         assert r.returncode == 0 and "command_not_found_handle" in r.stdout
+        r = jalan("init", "fish")
+        assert r.returncode == 0 and "fish_command_not_found" in r.stdout
+        r = jalan("init", "powershell")
+        assert r.returncode == 0 and "_maisuh_pick" in r.stdout
+        assert "function jing" in r.stdout
+
+        r = jalan("pick", "aptget install git", input="1\n")
+        assert r.returncode == 0 and r.stdout.strip() == "apt-get install git"
+        assert "1. apt-get install git" in r.stderr
         wrap = os.path.join(d, "maisuh")
         with open(wrap, "w") as f:
             f.write(f"#!/bin/sh\nexec {sys.executable} {skrip} \"$@\"\n")
