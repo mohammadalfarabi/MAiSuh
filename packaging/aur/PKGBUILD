@@ -1,0 +1,15 @@
+pkgname=maisuh
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Salah ketik perintah di terminal? Misuh dulu, baru dikoreksi"
+arch=('any')
+url="https://github.com/mohammadalfarabi/MAiSuh"
+license=('MIT')
+depends=('python')
+source=("$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('FILL_SHA256_AFTER_TAGGING')
+
+package() {
+  cd "$srcdir/MAiSuh-$pkgver"
+  python -m installer --destdir="$pkgdir" pyproject.toml
+}
